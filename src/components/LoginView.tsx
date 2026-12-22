@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowLeft, KeyRound, ShieldCheck, UserCheck } from 'lucide-react';
-import { FOUNDATION_INFO, HERO_IMAGE, ROLE_LABELS, UserPublic } from '../shared/types';
-import { DemoAccount, api } from '../lib/api';
+import { ArrowLeft, KeyRound, ShieldCheck, UserPlus } from 'lucide-react';
+import { FOUNDATION_INFO, HERO_IMAGE, UserPublic } from '../shared/types';
+import { SetupStatusResponse, api } from '../lib/api';
 import { BrandMark, SafeImage } from './ui';
 
 export function LoginView({
@@ -11,17 +11,24 @@ export function LoginView({
   onAuthenticated: (token: string, user: UserPublic) => void;
   onOpenPublicGallery: () => void;
 }) {
-  const [email, setEmail] = useState('ketua@yayasanaliman.com');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [demoAccounts, setDemoAccounts] = useState<DemoAccount[]>([]);
+  const [setupStatus, setSetupStatus] = useState<SetupStatusResponse | null>(null);
+
+  // State khusus aktivasi admin pertama di preview lokal saat env belum dikonfigurasi
+  const [setupName, setSetupName] = useState('');
+  const [setupEmail, setSetupEmail] = useState('');
+  const [setupPassword, setSetupPassword] = useState('');
+  const [setupConfirm, setSetupConfirm] = useState('');
+
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     api
-      .getDemoAccounts()
-      .then((res) => setDemoAccounts(res.accounts))
-      .catch(() => setDemoAccounts([]));
+      .getSetupStatus()
+      .then((res) => setSetupStatus(res))
+      .catch(() => setSetupStatus(null));
   }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -29,7 +36,7 @@ export function LoginView({
     setError(null);
     setLoading(true);
     try {
-      const res = await api.login(email, password);
+      const res = await api.login(email.trim(), password);
       onAuthenticated(res.token, res.user);
     } catch (err) {
       setError((err as Error).message);
@@ -38,11 +45,24 @@ export function LoginView({
     }
   };
 
-  const handleDemoLogin = async (demoEmail: string) => {
+  const handleBootstrap = async (e: React.FormEvent) => {
+    e.preventDefault();
     setError(null);
+    if (setupPassword.length < 8) {
+      setError('Kata sandi admin minimal 8 karakter.');
+      return;
+    }
+    if (setupPassword !== setupConfirm) {
+      setError('Konfirmasi kata sandi tidak cocok.');
+      return;
+    }
     setLoading(true);
     try {
-      const res = await api.demoSwitch(demoEmail);
+      const res = await api.bootstrapAdmin({
+        full_name: setupName.trim(),
+        email: setupEmail.trim(),
+        password: setupPassword,
+      });
       onAuthenticated(res.token, res.user);
     } catch (err) {
       setError((err as Error).message);
@@ -50,6 +70,8 @@ export function LoginView({
       setLoading(false);
     }
   };
+
+  const showBootstrapForm = Boolean(setupStatus?.can_bootstrap_preview);
 
   return (
     <div className="min-h-screen grid lg:grid-cols-12 bg-[#F5F7FA]">
@@ -108,7 +130,7 @@ export function LoginView({
         </p>
       </div>
 
-      {/* Right Login Form & Demo Role Switcher */}
+      {/* Right Login Form */}
       <div className="lg:col-span-6 flex items-center justify-center p-6 md:p-10">
         <div className="w-full max-w-md space-y-6">
           <div className="flex items-center justify-between">
@@ -126,86 +148,146 @@ export function LoginView({
             </div>
           </div>
 
-          <div className="bg-white border border-slate-200 rounded-xl p-6 md:p-7">
-            <div className="flex items-center gap-2.5 mb-5">
-              <ShieldCheck className="w-5 h-5 text-[#067A5B]" />
-              <div>
-                <h2 className="text-lg font-bold text-[#0F2342]">Masuk ke Sistem AAMS</h2>
-                <p className="text-xs text-slate-500">Gunakan akun resmi yayasan atau pilih akun demo.</p>
+          {showBootstrapForm ? (
+            <div className="bg-white border border-slate-200 rounded-xl p-6 md:p-7">
+              <div className="flex items-center gap-2.5 mb-4">
+                <UserPlus className="w-5 h-5 text-[#067A5B]" />
+                <div>
+                  <h2 className="text-lg font-bold text-[#0F2342]">Aktivasi Admin Pertama</h2>
+                  <p className="text-xs text-slate-500">
+                    Belum ada akun terdaftar pada mode preview lokal. Buat akun Admin Yayasan pertama Anda.
+                  </p>
+                </div>
               </div>
-            </div>
 
-            {error && (
-              <div className="mb-4 px-3.5 py-2.5 text-xs text-[#B91C1C] bg-red-50 border border-red-200 rounded-lg">
-                {error}
-              </div>
-            )}
+              {error && (
+                <div className="mb-4 px-3.5 py-2.5 text-xs text-[#B91C1C] bg-red-50 border border-red-200 rounded-lg">
+                  {error}
+                </div>
+              )}
 
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1.5">Email Akun</label>
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white focus:border-[#067A5B]"
-                  placeholder="nama@yayasanaliman.com"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1.5">Kata Sandi</label>
-                <input
-                  type="password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white focus:border-[#067A5B]"
-                  placeholder="Masukkan kata sandi"
-                />
-              </div>
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-[#0F2342] hover:bg-[#16325C] disabled:opacity-60 rounded-lg transition-colors"
-              >
-                <KeyRound className="w-4 h-4" />
-                <span>{loading ? 'Memproses...' : 'Masuk'}</span>
-              </button>
-            </form>
-          </div>
-
-          {/* Demo Role Switcher */}
-          <div className="bg-white border border-slate-200 rounded-xl p-5">
-            <div className="flex items-center gap-2 mb-3">
-              <UserCheck className="w-4 h-4 text-[#C59B27]" />
-              <h3 className="text-xs font-semibold text-[#0F2342]">Akses Cepat Peran (Demo Pengujian Alur)</h3>
-            </div>
-            <p className="text-xs text-slate-500 mb-3">
-              Pilih peran untuk menguji alur Draft → Submitted → Unit Verified → Foundation Approved → Published.
-            </p>
-            <div className="space-y-2">
-              {demoAccounts.map((acc) => (
+              <form onSubmit={handleBootstrap} className="space-y-4">
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1.5">Nama Lengkap</label>
+                  <input
+                    type="text"
+                    required
+                    value={setupName}
+                    onChange={(e) => setSetupName(e.target.value)}
+                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white focus:border-[#067A5B]"
+                    placeholder="Nama Administrator Yayasan"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1.5">Email Admin</label>
+                  <input
+                    type="email"
+                    required
+                    autoComplete="email"
+                    value={setupEmail}
+                    onChange={(e) => setSetupEmail(e.target.value)}
+                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white focus:border-[#067A5B]"
+                    placeholder="admin@yayasanaliman.com"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1.5">Kata Sandi (min. 8 karakter)</label>
+                  <input
+                    type="password"
+                    required
+                    minLength={8}
+                    autoComplete="new-password"
+                    value={setupPassword}
+                    onChange={(e) => setSetupPassword(e.target.value)}
+                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white focus:border-[#067A5B]"
+                    placeholder="Buat kata sandi kuat"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1.5">Konfirmasi Kata Sandi</label>
+                  <input
+                    type="password"
+                    required
+                    minLength={8}
+                    autoComplete="new-password"
+                    value={setupConfirm}
+                    onChange={(e) => setSetupConfirm(e.target.value)}
+                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white focus:border-[#067A5B]"
+                    placeholder="Ulangi kata sandi"
+                  />
+                </div>
                 <button
-                  key={acc.email}
-                  type="button"
+                  type="submit"
                   disabled={loading}
-                  onClick={() => handleDemoLogin(acc.email)}
-                  className="w-full flex items-center justify-between gap-3 px-3.5 py-2.5 text-left border border-slate-200 rounded-lg hover:border-[#067A5B] hover:bg-[#ECF7F3]/50 transition-colors"
+                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-[#067A5B] hover:bg-[#045640] disabled:opacity-60 rounded-lg transition-colors"
                 >
-                  <div className="min-w-0">
-                    <p className="text-xs font-semibold text-slate-900 truncate">{acc.full_name}</p>
-                    <p className="text-[11px] text-slate-500 truncate">
-                      {ROLE_LABELS[acc.role]}{acc.unit_name ? ` · ${acc.unit_name}` : ' · Seluruh Unit'}
-                    </p>
-                  </div>
-                  <span className="text-[11px] font-semibold text-[#067A5B] whitespace-nowrap shrink-0">
-                    Masuk →
-                  </span>
+                  <ShieldCheck className="w-4 h-4" />
+                  <span>{loading ? 'Memproses...' : 'Buat Akun Admin & Masuk'}</span>
                 </button>
-              ))}
+              </form>
             </div>
-          </div>
+          ) : (
+            <div className="bg-white border border-slate-200 rounded-xl p-6 md:p-7">
+              <div className="flex items-center gap-2.5 mb-5">
+                <ShieldCheck className="w-5 h-5 text-[#067A5B]" />
+                <div>
+                  <h2 className="text-lg font-bold text-[#0F2342]">Masuk ke Sistem AAMS</h2>
+                  <p className="text-xs text-slate-500">Gunakan email dan kata sandi akun resmi yayasan.</p>
+                </div>
+              </div>
+
+              {setupStatus?.needs_initial_admin && (
+                <div className="mb-4 px-3.5 py-2.5 text-xs text-[#8D6B12] bg-[#FBF4DE] border border-[#C59B27]/40 rounded-lg">
+                  Belum ada akun pengguna terdaftar. Atur <span className="font-mono font-semibold">ADMIN_EMAIL</span> dan{' '}
+                  <span className="font-mono font-semibold">ADMIN_PASSWORD</span> di environment server lalu restart aplikasi.
+                </div>
+              )}
+
+              {error && (
+                <div className="mb-4 px-3.5 py-2.5 text-xs text-[#B91C1C] bg-red-50 border border-red-200 rounded-lg">
+                  {error}
+                </div>
+              )}
+
+              <form onSubmit={handleSubmit} className="space-y-4">
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1.5">Email Akun</label>
+                  <input
+                    type="email"
+                    required
+                    autoComplete="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white focus:border-[#067A5B]"
+                    placeholder="nama@yayasanaliman.com"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1.5">Kata Sandi</label>
+                  <input
+                    type="password"
+                    required
+                    autoComplete="current-password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white focus:border-[#067A5B]"
+                    placeholder="Masukkan kata sandi"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-[#0F2342] hover:bg-[#16325C] disabled:opacity-60 rounded-lg transition-colors"
+                >
+                  <KeyRound className="w-4 h-4" />
+                  <span>{loading ? 'Memproses...' : 'Masuk'}</span>
+                </button>
+              </form>
+              <p className="text-[11px] text-slate-400 mt-4 leading-relaxed">
+                Demi keamanan, percobaan masuk yang gagal berulang kali akan dibatasi sementara.
+              </p>
+            </div>
+          )}
         </div>
       </div>
     </div>

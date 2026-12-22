@@ -1,0 +1,6 @@
+{
+  "name": "AAMS — Sistem Informasi Prestasi Yayasan Al-Iman",
+  "description": "Al-Iman Achievement Management System: Sistem manajemen prestasi terpusat untuk SMK Al-Iman, SMP SQ Al-Iman, MTs Al-Iman, dan Pondok Pesantren Al-Iman Linahdlatil Ulama.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

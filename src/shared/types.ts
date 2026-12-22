@@ -287,7 +287,7 @@ export const FOUNDATION_INFO = {
   tagline: 'From Al Iman to Lasting Global Impact',
   values: ['Iman', 'Ilmu', 'Akhlak', 'Amal', 'Impact'],
   address: 'Jl. Lintas Timur, Dwi Warga Tunggal Jaya, Kec. Banjar Agung, Kab. Tulang Bawang, Lampung 34682',
-  studentsTotal: '±700',
+  studentsTotal: '±800',
   mainWebsite: 'https://www.yayasanaliman.com',
   appDomain: 'https://prestasi.yayasanaliman.com',
 };

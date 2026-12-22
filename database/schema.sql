@@ -1,9 +1,14 @@
 -- =====================================================================
 -- AAMS — Al-Iman Achievement Management System
--- Skema Database MySQL / MariaDB (Hostinger)
+-- Skema Database MySQL / MariaDB (Hostinger Production)
 -- Database: u278872933_aams
--- Jalankan file ini di phpMyAdmin Hostinger sebelum menghubungkan Node.js
--- Data resmi disinkronkan dari Company Profile Yayasan Al-Iman (Est. 1990)
+-- Jalankan file ini di phpMyAdmin Hostinger sebelum menjalankan server.
+-- Catatan:
+-- 1. Akun admin pertama TIDAK dibuat di file SQL ini, melainkan otomatis
+--    oleh server dari ADMIN_EMAIL & ADMIN_PASSWORD hanya jika tabel users kosong.
+-- 2. Data awal 4 unit, kategori, tingkat, matriks poin, siswa, guru,
+--    dan 35 prestasi resmi akan diisi satu kali otomatis oleh server saat
+--    pertama kali terhubung (ditandai oleh system_settings: initial_seed_completed).
 -- =====================================================================
 
 CREATE TABLE IF NOT EXISTS educational_units (
@@ -20,7 +25,8 @@ CREATE TABLE IF NOT EXISTS educational_units (
   phone VARCHAR(40) DEFAULT '',
   email VARCHAR(120) DEFAULT '',
   website VARCHAR(150) DEFAULT '',
-  instagram VARCHAR(100) DEFAULT ''
+  instagram VARCHAR(100) DEFAULT '',
+  head_photo VARCHAR(255) DEFAULT ''
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS users (
@@ -33,6 +39,8 @@ CREATE TABLE IF NOT EXISTS users (
   position VARCHAR(120) DEFAULT '',
   is_active TINYINT(1) NOT NULL DEFAULT 1,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX idx_users_role_active (role, is_active),
   FOREIGN KEY (unit_id) REFERENCES educational_units(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -63,6 +71,7 @@ CREATE TABLE IF NOT EXISTS teachers (
   photo_url VARCHAR(255) NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX idx_teachers_unit (unit_id),
   FOREIGN KEY (unit_id) REFERENCES educational_units(id) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -84,6 +93,7 @@ CREATE TABLE IF NOT EXISTS point_matrix (
   level_id INT NOT NULL,
   rank_label VARCHAR(50) NOT NULL,
   base_points INT NOT NULL,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   UNIQUE KEY uq_level_rank (level_id, rank_label),
   FOREIGN KEY (level_id) REFERENCES competition_levels(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -164,22 +174,25 @@ CREATE TABLE IF NOT EXISTS audit_logs (
   INDEX idx_audit_created (created_at DESC)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Seed 4 Unit Pendidikan Resmi Yayasan Al-Iman Linahdlatil Ulama (dari Company Profile PDF)
-INSERT INTO educational_units (id, code, name, level_group, head_name, description, npsn, nsm, accreditation, founded_year, phone, email, website, instagram) VALUES
-  (1, 'SMK', 'SMK Al-Iman IBS', 'Kejuruan (SLTA)', 'Fajrul Islam, S.Pd., Gr., M.Pd.', 'SMKS Al-Iman 1 · 7 kompetensi keahlian dan program internasional Study in the World (32 negara).', '10809300', '', 'A', '1994', '(0726) 750919', 'smkaliman1@gmail.com', 'https://www.smkaliman1.sch.id', '@alimanibs'),
-  (2, 'SMP-SQ', 'SMP Sains Qur''an Al-Iman', 'Sekolah Qur''an (SLTP)', 'H. Ali Munajat, Lc., M.Pd.', 'Perpaduan Al-Qur''an, sains dan riset, serta Active English Program (178 siswa).', '70043092', '', 'A', '2022', '0821-8708-0729', 'smpsainsquranaliman@gmail.com', '', '@smpsqaliman'),
-  (3, 'MTS', 'MTs Al-Iman IBS Secondary', 'Madrasah (SLTP)', 'M. Rizki Syahrul Mubarok, S.Ag.', 'Integrated Boarding School dengan pengayaan kurikulum Cambridge dan jejaring 5 negara.', '10816680', '121218050005', 'B', '1996', '0858-3870-2874', '', 'https://www.alimanibss.sch.id', '@alimanibs_secondary'),
-  (4, 'PP', 'Pondok Pesantren Al-Iman', 'Kepesantrenan', 'Iis Futuhiyatul Istiqomah, M.Pd.', 'Madrasah Diniyah (Ibtidaiyah & Awaliyah), Madrasah Al-Qur''an, tahfidz, dan kajian kitab turats.', '', '', '', '1990', '0851-8143-3887', '', '', '@ppm.alimanlampung')
+-- Seed 4 Unit Pendidikan Resmi Yayasan Al-Iman Linahdlatil Ulama (Company Profile PDF)
+INSERT INTO educational_units (id, code, name, level_group, head_name, description, npsn, nsm, accreditation, founded_year, phone, email, website, instagram, head_photo) VALUES
+  (1, 'SMK', 'SMK Al-Iman IBS', 'Kejuruan (SLTA)', 'Fajrul Islam, S.Pd., Gr., M.Pd.', 'SMKS Al-Iman 1 · 7 kompetensi keahlian dan program internasional Study in the World (32 negara).', '10809300', '', 'A', '1994', '(0726) 750919', 'smkaliman1@gmail.com', 'https://www.smkaliman1.sch.id', '@alimanibs', '/assets/yayasan/leaders/fajrul-islam.jpg'),
+  (2, 'SMP-SQ', 'SMP Sains Qur''an Al-Iman', 'Sekolah Qur''an (SLTP)', 'H. Ali Munajat, Lc., M.Pd.', 'Perpaduan Al-Qur''an, sains dan riset, serta Active English Program (178 siswa).', '70043092', '', 'A', '2022', '0821-8708-0729', 'smpsainsquranaliman@gmail.com', '', '@smpsqaliman', '/assets/yayasan/leaders/ali-munajat.jpg'),
+  (3, 'MTS', 'MTs Al-Iman IBS Secondary', 'Madrasah (SLTP)', 'M. Rizki Syahrul Mubarok, S.Ag.', 'Integrated Boarding School dengan pengayaan kurikulum Cambridge dan jejaring 5 negara.', '10816680', '121218050005', 'B', '1996', '0858-3870-2874', '', 'https://www.alimanibss.sch.id', '@alimanibs_secondary', '/assets/yayasan/leaders/rizki-syahrul.jpg'),
+  (4, 'PP', 'Pondok Pesantren Al-Iman', 'Kepesantrenan', 'Iis Futuhiyatul Istiqomah, M.Pd.', 'Madrasah Diniyah (Ibtidaiyah & Awaliyah), Madrasah Al-Qur''an, tahfidz, dan kajian kitab turats.', '', '', '', '1990', '0851-8143-3887', '', '', '@ppm.alimanlampung', '/assets/yayasan/leaders/iis-futuhiyatul.jpg')
 ON DUPLICATE KEY UPDATE
   name = VALUES(name),
   head_name = VALUES(head_name),
   description = VALUES(description),
   npsn = VALUES(npsn),
+  nsm = VALUES(nsm),
   accreditation = VALUES(accreditation),
+  founded_year = VALUES(founded_year),
   phone = VALUES(phone),
   email = VALUES(email),
   website = VALUES(website),
-  instagram = VALUES(instagram);
+  instagram = VALUES(instagram),
+  head_photo = VALUES(head_photo);
 
 INSERT IGNORE INTO achievement_categories (id, name, group_type) VALUES
   (1, 'Akademik', 'Akademik'),
@@ -204,8 +217,7 @@ INSERT IGNORE INTO competition_levels (id, code, name, sort_order) VALUES
   (4, 'nasional', 'Nasional', 4),
   (5, 'internasional', 'Internasional', 5);
 
-INSERT INTO system_settings (setting_key, setting_value) VALUES
+INSERT IGNORE INTO system_settings (setting_key, setting_value) VALUES
   ('team_multiplier', '0.85'),
   ('foundation_name', 'Yayasan Al-Iman Linahdlatil Ulama'),
-  ('foundation_address', 'Jl. Lintas Timur, Dwi Warga Tunggal Jaya, Kec. Banjar Agung, Kab. Tulang Bawang, Lampung 34682')
-ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value);
+  ('foundation_address', 'Jl. Lintas Timur, Dwi Warga Tunggal Jaya, Kec. Banjar Agung, Kab. Tulang Bawang, Lampung 34682');

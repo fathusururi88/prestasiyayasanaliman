@@ -21,9 +21,16 @@ export function verifyPassword(password: string, storedHash: string): boolean {
   }
 }
 
+const CONFIGURED_SECRET = process.env.SESSION_SECRET?.trim() || '';
+if (process.env.NODE_ENV === 'production' && CONFIGURED_SECRET.length < 16) {
+  console.warn(
+    '[AAMS] Peringatan: SESSION_SECRET belum diatur (min. 16 karakter). Menggunakan kunci acak sementara sehingga sesi login akan tereset saat server restart.'
+  );
+}
+
 const RUNTIME_SECRET =
-  process.env.SESSION_SECRET && process.env.SESSION_SECRET.trim().length >= 16
-    ? process.env.SESSION_SECRET.trim()
+  CONFIGURED_SECRET.length >= 16
+    ? CONFIGURED_SECRET
     : crypto.randomBytes(32).toString('hex');
 
 export interface TokenPayload {

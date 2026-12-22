@@ -13,9 +13,7 @@ import {
   SystemSettings,
   UserRole,
 } from '../src/shared/types.js';
-import { hashPassword } from './auth.js';
-
-export const SEED_VERSION = 'yayasan-pdf-v2';
+export const SEED_VERSION = 'yayasan-pdf-v3-prod';
 
 export interface StoredUser {
   id: number;
@@ -26,7 +24,6 @@ export interface StoredUser {
   unit_id: number | null;
   position: string;
   is_active: boolean;
-  is_demo: boolean;
 }
 
 export interface StoredStudent {
@@ -279,76 +276,9 @@ export function buildSeedDatabase(): PreviewDatabase {
     { id: 5, code: 'internasional', name: 'Internasional', sort_order: 5 },
   ];
 
-  const defaultPass = hashPassword('AlIman2026!');
-
-  const users: StoredUser[] = [
-    {
-      id: 1,
-      email: 'ketua@yayasanaliman.com',
-      password_hash: defaultPass,
-      full_name: 'Fathu Sururi, S.H.I.',
-      role: 'admin_yayasan',
-      unit_id: null,
-      position: 'Ketua / Direktur Eksekutif Yayasan',
-      is_active: true,
-      is_demo: true,
-    },
-    {
-      id: 2,
-      email: 'kepala.smk@yayasanaliman.com',
-      password_hash: defaultPass,
-      full_name: 'Fajrul Islam, S.Pd., Gr., M.Pd.',
-      role: 'kepala_unit',
-      unit_id: 1,
-      position: 'Kepala SMK Al-Iman IBS',
-      is_active: true,
-      is_demo: true,
-    },
-    {
-      id: 3,
-      email: 'kepala.smpsq@yayasanaliman.com',
-      password_hash: defaultPass,
-      full_name: 'H. Ali Munajat, Lc., M.Pd.',
-      role: 'kepala_unit',
-      unit_id: 2,
-      position: "Kepala SMP Sains Qur'an Al-Iman",
-      is_active: true,
-      is_demo: true,
-    },
-    {
-      id: 4,
-      email: 'kepala.mts@yayasanaliman.com',
-      password_hash: defaultPass,
-      full_name: 'M. Rizki Syahrul Mubarok, S.Ag.',
-      role: 'kepala_unit',
-      unit_id: 3,
-      position: 'Kepala MTs Al-Iman IBS Secondary',
-      is_active: true,
-      is_demo: true,
-    },
-    {
-      id: 5,
-      email: 'kepala.pp@yayasanaliman.com',
-      password_hash: defaultPass,
-      full_name: 'Iis Futuhiyatul Istiqomah, M.Pd.',
-      role: 'kepala_unit',
-      unit_id: 4,
-      position: 'Kepala Pondok Pesantren Al-Iman',
-      is_active: true,
-      is_demo: true,
-    },
-    {
-      id: 6,
-      email: 'guru.smpsq@yayasanaliman.com',
-      password_hash: defaultPass,
-      full_name: 'M. Alfan Miftahul Fauzi, M.Pd.',
-      role: 'guru_operator',
-      unit_id: 2,
-      position: "Guru PAI & Operator SMP Sains Qur'an",
-      is_active: true,
-      is_demo: true,
-    },
-  ];
+  // Akun pengguna tidak pernah di-hardcode di kode sumber.
+  // Admin pertama dibuat otomatis dari env ADMIN_EMAIL & ADMIN_PASSWORD hanya jika tabel users kosong.
+  const users: StoredUser[] = [];
 
   // Authentic student/santri records extracted from the 54-page Company Profile PDF
   const students: StoredStudent[] = [
@@ -1139,10 +1069,10 @@ export function buildSeedDatabase(): PreviewDatabase {
       certificate_name: item.cert_name,
       status: item.status,
       rejection_reason: null,
-      created_by: 6,
-      verified_by: ['Unit Verified', 'Foundation Approved', 'Published'].includes(item.status) ? 2 : null,
+      created_by: null,
+      verified_by: null,
       verified_at: ['Unit Verified', 'Foundation Approved', 'Published'].includes(item.status) ? `${item.event_date}T09:30:00.000Z` : null,
-      approved_by: ['Foundation Approved', 'Published'].includes(item.status) ? 1 : null,
+      approved_by: null,
       approved_at: ['Foundation Approved', 'Published'].includes(item.status) ? `${item.event_date}T14:00:00.000Z` : null,
       published_at: item.status === 'Published' ? `${item.event_date}T15:30:00.000Z` : null,
       created_at: `${item.event_date}T08:00:00.000Z`,
@@ -1165,8 +1095,8 @@ export function buildSeedDatabase(): PreviewDatabase {
       action: 'Sinkronisasi Data Resmi',
       from_status: null,
       to_status: 'Published',
-      actor_id: 1,
-      actor_name: 'Fathu Sururi, S.H.I.',
+      actor_id: null,
+      actor_name: 'Sistem AAMS',
       actor_role: 'admin_yayasan',
       notes: 'Mengimpor profil 4 unit resmi, nama kepala sekolah, 37 data siswa/alumni, 6 pimpinan/pendidik, dan 35 prestasi asli dari Company Profile PDF Yayasan Al-Iman.',
       created_at: '2026-10-28T08:30:00.000Z',
@@ -1179,7 +1109,7 @@ export function buildSeedDatabase(): PreviewDatabase {
       action: 'Publikasi Resmi',
       from_status: 'Foundation Approved',
       to_status: 'Published',
-      actor_id: 1,
+      actor_id: null,
       actor_name: 'Fathu Sururi, S.H.I.',
       actor_role: 'admin_yayasan',
       notes: 'Medali Emas Piala Presiden RI Open Karate Championship — Nadifa Cahya Putri (SMK Al-Iman IBS).',
@@ -1193,7 +1123,7 @@ export function buildSeedDatabase(): PreviewDatabase {
       action: 'Verifikasi Unit',
       from_status: 'Submitted',
       to_status: 'Unit Verified',
-      actor_id: 3,
+      actor_id: null,
       actor_name: 'H. Ali Munajat, Lc., M.Pd.',
       actor_role: 'kepala_unit',
       notes: 'Juara 3 O2SN Bulu Tangkis Provinsi Lampung — M. Bilal Al Ghozy telah diverifikasi.',
@@ -1207,7 +1137,7 @@ export function buildSeedDatabase(): PreviewDatabase {
       action: 'Verifikasi Unit',
       from_status: 'Submitted',
       to_status: 'Unit Verified',
-      actor_id: 4,
+      actor_id: null,
       actor_name: 'M. Rizki Syahrul Mubarok, S.Ag.',
       actor_role: 'kepala_unit',
       notes: 'Medali Perak Pencak Silat Piala Rektor III Unila — Rafia Hafiza terverifikasi MTs Al-Iman IBS Secondary.',
@@ -1221,7 +1151,7 @@ export function buildSeedDatabase(): PreviewDatabase {
       action: 'Pengajuan Baru',
       from_status: 'Draft',
       to_status: 'Submitted',
-      actor_id: 2,
+      actor_id: null,
       actor_name: 'Fajrul Islam, S.Pd., Gr., M.Pd.',
       actor_role: 'kepala_unit',
       notes: 'Mengajukan Harapan 2 Festival Bintang Vokalis Kabupaten (Zahrotul Zaskia NS.) untuk verifikasi.',

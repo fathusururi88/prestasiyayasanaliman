@@ -67,28 +67,52 @@ export interface MetaResponse {
   data_source: 'mysql' | 'preview';
 }
 
-export interface DemoAccount {
-  email: string;
-  full_name: string;
-  role: UserRole;
-  unit_name: string | null;
-  position: string;
+export interface SetupStatusResponse {
+  needs_initial_admin: boolean;
+  can_bootstrap_preview: boolean;
 }
 
 export const api = {
   getMeta: () => request<MetaResponse>('/api/meta'),
-  getDemoAccounts: () => request<{ accounts: DemoAccount[] }>('/api/auth/demo-accounts'),
+  getSetupStatus: () => request<SetupStatusResponse>('/api/auth/setup-status'),
+  bootstrapAdmin: (payload: { full_name: string; email: string; password: string }) =>
+    request<{ token: string; user: UserPublic }>('/api/auth/bootstrap-admin', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
   login: (email: string, password: string) =>
     request<{ token: string; user: UserPublic }>('/api/auth/login', {
       method: 'POST',
       body: JSON.stringify({ email, password }),
     }),
-  demoSwitch: (email: string) =>
-    request<{ token: string; user: UserPublic }>('/api/auth/demo-switch', {
-      method: 'POST',
-      body: JSON.stringify({ email }),
-    }),
   me: () => request<{ user: UserPublic }>('/api/auth/me'),
+  changePassword: (current_password: string, new_password: string) =>
+    request<{ ok: boolean; message: string }>('/api/auth/change-password', {
+      method: 'POST',
+      body: JSON.stringify({ current_password, new_password }),
+    }),
+
+  listUsers: () => request<{ items: UserPublic[] }>('/api/users'),
+  createUser: (payload: {
+    email: string;
+    full_name: string;
+    password: string;
+    role: UserRole;
+    unit_id: number | null;
+    position: string;
+    is_active: boolean;
+  }) => request<UserPublic>('/api/users', { method: 'POST', body: JSON.stringify(payload) }),
+  updateUser: (
+    id: number,
+    payload: {
+      full_name?: string;
+      role?: UserRole;
+      unit_id?: number | null;
+      position?: string;
+      is_active?: boolean;
+      new_password?: string;
+    }
+  ) => request<UserPublic>(`/api/users/${id}`, { method: 'PUT', body: JSON.stringify(payload) }),
 
   getPublicGallery: (params: Record<string, string | number | undefined> = {}) => {
     const qs = new URLSearchParams();
